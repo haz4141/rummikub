@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Play Rummikub online against AI opponents - Easy, Medium, Hard difficulty">
+    <title>Rummikub AI - Play Against Smart Opponents</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="animated-bg">
+        <div class="floating-tile tile-1"></div>
+        <div class="floating-tile tile-2"></div>
+        <div class="floating-tile tile-3"></div>
+        <div class="floating-tile tile-4"></div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div id="apiModal" class="modal active">
+        <div class="modal-content api-modal">
+            <div class="modal-header">
+                <div class="logo-icon">🎲</div>
+                <h1>Rummikub AI</h1>
+                <p class="tagline">Challenge Smart Opponents</p>
+            </div>
+            <div class="modal-body">
+                <div class="api-info">
+                    <div class="info-icon">🔑</div>
+                    <div class="info-text">
+                        <h3>Enter Your OpenRouter API Key</h3>
+                        <p>We use AI for intelligent opponents. Key stored locally only.</p>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="apiKeyInput">API Key</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="apiKeyInput" placeholder="sk-or-v1-..." autocomplete="off">
+                        <button id="toggleApiVisibility" class="toggle-visibility">👁️</button>
+                    </div>
+                </div>
+                <a href="https://openrouter.ai/keys" target="_blank" class="help-link">🔗 Get free API key from OpenRouter</a>
+                <button id="saveApiKey" class="btn btn-primary btn-large">Start Playing →</button>
+                <div id="apiError" class="error-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div id="gameContainer" class="game-container hidden">
+        <header class="game-header">
+            <div class="header-left">
+                <div class="logo"><span>🎲</span> Rummikub<span class="ai">AI</span></div>
+            </div>
+            <div class="header-center">
+                <div class="game-stats">
+                    <div class="stat"><span class="label">Turn</span><span class="value" id="currentTurn">1</span></div>
+                    <div class="stat"><span class="label">Time</span><span class="value" id="gameTimer">00:00</span></div>
+                    <div class="stat"><span class="label">Pool</span><span class="value" id="poolCount">106</span></div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="settingsBtn" class="icon-btn">⚙️</button>
+                <button id="helpBtn" class="icon-btn">❓</button>
+                <button id="newGameBtn" class="icon-btn">🔄</button>
+            </div>
+        </header>
+
+        <div class="opponent-area">
+            <div class="opponent-info">
+                <div class="opponent-avatar"><span>🤖</span><span class="badge" id="difficultyBadge">MEDIUM</span></div>
+                <div class="opponent-details">
+                    <span class="name" id="opponentName">AI Opponent</span>
+                    <span class="tiles" id="opponentTileCount">14 tiles</span>
+                </div>
+                <div class="thinking" id="aiThinking"><span></span><span></span><span></span> Thinking...</div>
+            </div>
+            <div class="opponent-rack" id="opponentRack"></div>
+        </div>
+
+        <div class="board-container">
+            <div class="board" id="gameBoard">
+                <div class="board-empty" id="boardEmpty">
+                    <div class="empty-icon">🎯</div>
+                    <p>Place your first valid set to start!</p>
+                </div>
+            </div>
+            <div class="board-actions">
+                <button id="validateBtn" class="action-btn validate" disabled>✓ End Turn</button>
+                <button id="undoBtn" class="action-btn undo" disabled>↩ Undo</button>
+                <button id="drawBtn" class="action-btn draw">📥 Draw Tile</button>
+            </div>
+        </div>
+
+        <div class="player-area">
+            <div class="player-info">
+                <div class="player-avatar">👤</div>
+                <div class="player-details">
+                    <span class="name">You</span>
+                    <span class="tiles" id="playerTileCount">14 tiles</span>
+                </div>
+                <div class="player-score"><span>Score</span><span id="playerScore">0</span></div>
+            </div>
+            <div class="player-rack-container">
+                <button class="scroll-btn left" id="scrollLeft">‹</button>
+                <div class="player-rack" id="playerRack"></div>
+                <button class="scroll-btn right" id="scrollRight">›</button>
+            </div>
+            <div class="rack-actions">
+                <button id="sortColorBtn" class="sort-btn">🎨 Color</button>
+                <button id="sortNumberBtn" class="sort-btn">🔢 Number</button>
+                <button id="hintBtn" class="sort-btn hint">💡 Hint</button>
+            </div>
+        </div>
+
+        <div class="staging-area" id="stagingArea">
+            <div class="staging-header">
+                <span>🔧 Create Set</span>
+                <button id="clearStaging" class="staging-btn">Clear</button>
+                <button id="addSetBtn" class="staging-btn primary" disabled>Add to Board</button>
+            </div>
+            <div class="staging-tiles" id="stagingTiles">
+                <div class="placeholder">Drag tiles here to form a set</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Game Modal -->
+    <div id="newGameModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>New Game</h2><button class="close-modal" data-modal="newGameModal">×</button></div>
+            <div class="modal-body">
+                <h3>Choose AI Difficulty</h3>
+                <div class="difficulty-options">
+                    <div class="diff-card" data-difficulty="easy"><div class="icon">😊</div><div class="name">Easy</div><p>Perfect for learning</p></div>
+                    <div class="diff-card selected" data-difficulty="medium"><div class="icon">🤔</div><div class="name">Medium</div><p>Balanced challenge</p></div>
+                    <div class="diff-card" data-difficulty="hard"><div class="icon">🧠</div><div class="name">Hard</div><p>Expert AI opponent</p></div>
+                </div>
+                <button id="startNewGame" class="btn btn-primary btn-large">Start Game 🎮</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rulesModal" class="modal">
+        <div class="modal-content rules-modal">
+            <div class="modal-header"><h2>📖 How to Play</h2><button class="close-modal" data-modal="rulesModal">×</button></div>
+            <div class="modal-body rules-body">
+                <div class="rule"><h3>🎯 Objective</h3><p>Be first to place all tiles on the board using valid sets.</p></div>
+                <div class="rule"><h3>📊 Valid Sets</h3><p><b>Groups:</b> 3-4 same numbers, different colors<br><b>Runs:</b> 3+ consecutive numbers, same color</p></div>
+                <div class="rule"><h3>🚀 Initial Meld</h3><p>First play must total at least 30 points.</p></div>
+                <div class="rule"><h3>🃏 Jokers</h3><p>Wild cards that can substitute any tile.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>⚙️ Settings</h2><button class="close-modal" data-modal="settingsModal">×</button></div>
+            <div class="modal-body">
+                <div class="setting"><label>Sound Effects</label><input type="checkbox" id="soundToggle" checked></div>
+                <div class="setting"><label>Animations</label><input type="checkbox" id="animToggle" checked></div>
+                <div class="setting api"><input type="password" id="currentApiKey" readonly><button id="changeApiKey" class="btn">Change Key</button></div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span id="gamesPlayed">0</span><label>Played</label></div>
+                    <div class="stat-card"><span id="gamesWon">0</span><label>Won</label></div>
+                    <div class="stat-card"><span id="winRate">0%</span><label>Win Rate</label></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal">
+        <div class="modal-content game-over">
+            <div class="icon" id="gameOverIcon">🏆</div>
+            <h2 id="gameOverTitle">Victory!</h2>
+            <p id="gameOverMessage">You won!</p>
+            <div class="stats">
+                <div><span>Your Score</span><span id="finalPlayerScore">0</span></div>
+                <div><span>AI Score</span><span id="finalAiScore">0</span></div>
+                <div><span>Time</span><span id="finalTime">00:00</span></div>
+            </div>
+            <div class="actions">
+                <button id="playAgainBtn" class="btn btn-primary">Play Again</button>
+                <button id="changeDiffBtn" class="btn">Change Difficulty</button>
+            </div>
+            <div id="confetti"></div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+    <script src="game.js"></script>
+</body>
+</html>
